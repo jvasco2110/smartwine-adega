@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartWine — Gestão e Rastreio de Vinificação (IoT WINEGRID)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F4F6F8; color: #1E242B; }
+    .wine-bg { background-color: #722F37; }
+    .wine-bg-dark { background-color: #5A2229; }
+    .wine-text { color: #722F37; }
+    .wine-border { border-color: #722F37; }
+    .slate-sidebar { background-color: #1E242B; }
+    .card-shadow { box-shadow: 0 2px 10px rgba(30, 36, 43, 0.06); }
+    @keyframes pulse-border {
+      0%, 100% { border-color: #EF4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { border-color: #B91C1C; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .alert-pulse { animation: pulse-border 2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Barra Lateral de Navegação (Adaptável Desktop & Tablet) -->
+  <aside class="slate-sidebar text-white w-full lg:w-72 flex-shrink-0 flex flex-col justify-between">
+    <div>
+      <!-- Logótipo SmartWine -->
+      <div class="p-6 border-b border-gray-700/70 flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl wine-bg flex items-center justify-center shadow-lg border border-red-400/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3h6l1 7a5 5 0 01-4 4.9V19h3a1 1 0 110 2H9a1 1 0 110-2h3v-4.1A5 5 0 018 10l1-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white">Smart<span class="text-rose-400">Wine</span></h1>
+          <p class="text-xs text-gray-400">Rastreio & Vinificação IoT</p>
+        </div>
+      </div>
+
+      <!-- Menu Principal -->
+      <nav class="p-4 space-y-2" id="main-nav">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-left font-medium transition-all bg-[#722F37] text-white shadow">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Dashboard IoT
+          </span>
+          <span id="sidebar-alert-badge" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">2</span>
+        </button>
+
+        <button onclick="switchTab('rececao')" id="nav-rececao" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left font-medium text-gray-300 hover:bg-gray-800 hover:text-white transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+          Receção de Uva
+        </button>
+
+        <button onclick="switchTab('blending')" id="nav-blending" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left font-medium text-gray-300 hover:bg-gray-800 hover:text-white transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          Mistura (Blending)
+        </button>
+
+        <button onclick="switchTab('rastreabilidade')" id="nav-rastreabilidade" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left font-medium text-gray-300 hover:bg-gray-800 hover:text-white transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          Rastreabilidade
+        </button>
+      </nav>
+    </div>
+
+    <!-- Perfil Utilizador / Contexto Industrial -->
+    <div class="p-4 border-t border-gray-700/70 hidden lg:block">
+      <div class="bg-gray-800/80 rounded-xl p-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-rose-900/80 border border-rose-500/40 flex items-center justify-center font-bold text-sm text-rose-200">JG</div>
+          <div>
+            <p class="text-sm font-semibold text-white">João Gomes</p>
+            <p class="text-xs text-gray-400">Enólogo Responsável</p>
+          </div>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-gray-700 flex items-center justify-between text-xs text-gray-400">
+          <span>BD: <strong class="text-gray-200">smartwine_db</strong></span>
+          <span class="text-emerald-400 font-medium">● MySQL Ativo</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Área Principal de Conteúdo -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Cabeçalho Superior -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
+      <div>
+        <h2 id="page-title" class="text-xl font-bold text-gray-900">Dashboard de Monitorização IoT (WINEGRID)</h2>
+        <p id="page-subtitle" class="text-xs text-gray-500">Telemetria contínua de temperatura e densidade em tempo real por cuba</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Estado WINEGRID IoT -->
+        <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2 rounded-xl text-xs font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span>WINEGRID IoT: Online (20 Sensores Ativos)</span>
+        </div>
+
+        <!-- Indicador de Alertas Ativos -->
+        <button onclick="switchTab('dashboard')" id="header-alert-pill" class="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-red-100 transition">
+          <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span id="header-alert-text">2 Alertas Críticos</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Notificação Toast Flutuante (Sem alert()) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-gray-900 text-white px-5 py-4 rounded-2xl shadow-2xl border border-gray-700 flex items-start gap-3 transition-all">
+      <div id="toast-icon" class="mt-0.5 text-emerald-400">✔</div>
+      <div class="flex-1">
+        <p id="toast-title" class="text-sm font-bold">Operação Concluída</p>
+        <p id="toast-msg" class="text-xs text-gray-300 mt-0.5"></p>
+      </div>
+      <button onclick="hideToast()" class="text-gray-400 hover:text-white text-sm font-bold">✕</button>
+    </div>
+
+    <!-- Conteúdo Dinâmico dos 4 Separadores -->
+    <main class="p-6 space-y-6 flex-1">
+
+      <!-- ========================================================= -->
+      <!-- SEPARADOR 1: DASHBOARD IoT (WINEGRID)                     -->
+      <!-- ========================================================= -->
+      <section id="tab-dashboard" class="space-y-6">
+        <!-- Banner de Alertas Térmicos Críticos -->
+        <div id="critical-alerts-container" class="space-y-3"></div>
+
+        <!-- Cartões de Resumo (KPIs) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-gray-200 card-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Cubas Monitorizadas</span>
+              <span class="p-2 rounded-lg bg-rose-50 wine-text">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+              </span>
+            </div>
+            <p id="kpi-cubas" class="text-3xl font-extrabold text-gray-900 mt-2">7 / 8</p>
+            <p class="text-xs text-gray-500 mt-1">Cubas com lote ativo em adega</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-gray-200 card-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Temperatura Média</span>
+              <span class="p-2 rounded-lg bg-amber-50 text-amber-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              </span>
+            </div>
+            <p id="kpi-temp" class="text-3xl font-extrabold text-gray-900 mt-2">22.6 °C</p>
+            <p class="text-xs text-gray-500 mt-1">Intervalo ideal tinto: 24°C – 28°C</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-gray-200 card-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Alertas Térmicos (&gt;28°C)</span>
+              <span class="p-2 rounded-lg bg-red-50 text-red-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+            </div>
+            <p id="kpi-alertas" class="text-3xl font-extrabold text-red-600 mt-2">2</p>
+            <p class="text-xs text-gray-500 mt-1">Despoletados via <code class="text-xs bg-gray-100 px-1 rounded">sp_IngerirLeituraIoT</code></p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-gray-200 card-shadow">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Volume Total em Adega</span>
+              <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              </span>
+            </div>
+            <p id="kpi-volume" class="text-3xl font-extrabold text-gray-900 mt-2">24.850 L</p>
+            <p class="text-xs text-gray-500 mt-1">Distribuído por Inox, Cimento e Carvalho</p>
+          </div>
+        </div>
+
+        <!-- Gráfico Interativo de Evolução da Fermentação (WINEGRID) -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200 card-shadow">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-gray-900">Curva de Evolução da Fermentação (Telemetria WINEGRID)</h3>
+              <p class="text-xs text-gray-500">Acompanhamento contínuo da conversão de açúcar (Densidade g/L) e controlo térmico (°C)</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <label for="chart-cuba-select" class="text-xs font-semibold text-gray-600">Cuba em Análise:</label>
+              <select id="chart-cuba-select" onchange="renderFermentationChart()" class="border border-gray-300 rounded-xl px-3 py-2 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#722F37]">
+                <option value="CUB-INOX-01">CUB-INOX-01 (LOT-2026-001 — Baga)</option>
+                <option value="CUB-INOX-07">CUB-INOX-07 (LOT-2026-006 — Touriga Nacional)</option>
+                <option value="CUB-INOX-02">CUB-INOX-02 (LOT-2026-002 — Touriga Nacional)</option>
+                <option value="CUB-INOX-04">CUB-INOX-04 (LOT-2026-004 — Bical)</option>
+              </select>
+            </div>
+          </div>
+          <div class="w-full h-64 relative">
+            <canvas id="fermentationCanvas" class="w-full h-full rounded-xl bg-gray-50 border border-gray-100"></canvas>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-6 mt-3 text-xs font-medium text-gray-600">
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-[#722F37]"></span> Densidade do Mosto (g/L)</span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Temperatura IoT (°C)</span>
+            <span class="flex items-center gap-2"><span class="w-6 border-t-2 border-dashed border-red-500"></span> Limite Crítico Térmico (28.0 °C)</span>
+          </div>
+        </div>
+
+        <!-- Grelha de Cubas da Adega -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-gray-900">Estado das Cubas em Tempo Real</h3>
+            <span class="text-xs text-gray-500">Clique em "Simular Leitura IoT" para testar o disparo de alertas</span>
+          </div>
+          <div id="cubas-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SEPARADOR 2: RECEÇÃO DE UVA & ALOCAÇÃO A CUBA             -->
+      <!-- ========================================================= -->
+      <section id="tab-rececao" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Formulário de Registo (RF02 & RF03) -->
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-200 card-shadow">
+            <div class="border-b border-gray-100 pb-4 mb-5">
+              <span class="text-xs font-bold uppercase tracking-wider wine-text">Módulo de Vindima • RF02 & RF03</span>
+              <h3 class="text-lg font-bold text-gray-900 mt-0.5">Registo de Receção de Uva e Alocação a Cuba</h3>
+              <p class="text-xs text-gray-500">Executa a transação <code class="bg-gray-100 px-1.5 py-0.5 rounded">sp_AlocarUvaCuba</code> validando capacidade e grau provável.</p>
+            </div>
+
+            <form id="form-rececao" onsubmit="handleRececaoSubmit(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Parcela de Origem (Vinha)</label>
+                  <select id="rec-parcela" class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-medium focus:ring-2 focus:ring-[#722F37] focus:outline-none">
+                    <option value="Vinha da Encosta Norte|Baga|Anadia - Bairrada">Vinha da Encosta Norte — Baga (Anadia)</option>
+                    <option value="Parcela do Vale|Touriga Nacional|Mealhada - Bairrada">Parcela do Vale — Touriga Nacional (Mealhada)</option>
+                    <option value="Encosta do Sol|Touriga Nacional|Pinhão - Douro">Encosta do Sol — Touriga Nacional (Pinhão)</option>
+                    <option value="Socalcos do Rio|Touriga Franca|Régua - Douro">Socalcos do Rio — Touriga Franca (Régua)</option>
+                    <option value="Vinha da Capela|Tinta Barroca|Alijó - Douro">Vinha da Capela — Tinta Barroca (Alijó)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Estado Sanitário da Uva</label>
+                  <select id="rec-sanitario" class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-medium focus:ring-2 focus:ring-[#722F37] focus:outline-none">
+                    <option value="Excelente">Excelente (100% sã)</option>
+                    <option value="Bom">Bom (ligeira desidratação)</option>
+                    <option value="Regular">Regular (requer triagem)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Peso Líquido Rececionado (kg)</label>
+                  <input type="number" id="rec-peso" value="4500" min="100" max="30000" step="50" oninput="validateRececaoLive()" required class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#722F37] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Grau Provável (°Babo — Limite 10° a 30°)</label>
+                  <input type="number" id="rec-babo" value="20.4" step="0.1" oninput="validateRececaoLive()" required class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-semibold focus:ring-2 focus:ring-[#722F37] focus:outline-none" />
+                  <p id="babo-feedback" class="text-xs text-emerald-600 font-medium mt-1">✔ Grau Babo dentro da norma enológica (10.0° – 30.0°).</p>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Cuba Livre de Destino</label>
+                  <select id="rec-cuba" onchange="validateRececaoLive()" class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-medium focus:ring-2 focus:ring-[#722F37] focus:outline-none">
+                    <option value="CUB-INOX-06|8000">CUB-INOX-06 (Capacidade: 8.000 L — Inox)</option>
+                    <option value="CUB-CIM-03|15000">CUB-CIM-03 (Capacidade: 15.000 L — Cimento)</option>
+                    <option value="CUB-CARV-04|6000">CUB-CARV-04 (Capacidade: 6.000 L — Carvalho Francês)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Código do Novo Lote Inicial</label>
+                  <input type="text" id="rec-codigo-lote" value="LOT-2026-021" required class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-bold uppercase text-gray-900 focus:ring-2 focus:ring-[#722F37] focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Painel de Validação de Capacidade (Rendimento 70%) -->
+              <div id="rececao-capacity-box" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p class="text-xs font-bold text-emerald-900">Estimativa de Mosto (Rendimento 70%): <span id="est-mosto-val" class="text-base">3.150 L</span></p>
+                  <p id="est-capacity-msg" class="text-xs text-emerald-700 mt-0.5">Ocupação prevista da cuba CUB-INOX-06: 39.4% (Capacidade válida).</p>
+                </div>
+                <button type="submit" id="btn-submit-rececao" class="wine-bg hover:wine-bg-dark text-white font-bold text-sm px-6 py-3 rounded-xl shadow transition cursor-pointer">
+                  Confirmar Entrada & Gerar Lote
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Resumo de Regras de Validação -->
+          <div class="bg-white rounded-2xl p-6 border border-gray-200 card-shadow flex flex-col justify-between space-y-4">
+            <div>
+              <h4 class="text-base font-bold text-gray-900">Controlos Automáticos (UC-02 / UC-03)</h4>
+              <p class="text-xs text-gray-500 mt-1">Regras de integridade aplicadas antes de persistir na base de dados:</p>
+              <ul class="mt-4 space-y-3 text-xs text-gray-700">
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold flex-shrink-0">1</span>
+                  <span><strong>Rendimento Enológico:</strong> Conversão automática de quilogramas de uva para litros de mosto (fator 0,70 L/kg).</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold flex-shrink-0">2</span>
+                  <span><strong>Bloqueio de Sobrecarga (A1):</strong> Impede a alocação caso o volume de mosto ultrapasse a capacidade nominal da cuba selecionada.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold flex-shrink-0">3</span>
+                  <span><strong>Atualização de Estado:</strong> A cuba passa automaticamente de <em>Livre</em> para <em>Em Fermentação</em> e ativa a telemetria WINEGRID.</span>
+                </li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+              <strong class="text-gray-900">Dica de Teste:</strong> Experimente introduzir <strong>12.500 kg</strong> na cuba <strong>CUB-INOX-06 (8.000 L)</strong> para visualizar o bloqueio automático de capacidade.
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela de Receções Recentes -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200 card-shadow overflow-x-auto">
+          <h3 class="text-base font-bold text-gray-900 mb-4">Histórico de Receções e Lotes Gerados</h3>
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-gray-200 text-xs uppercase text-gray-500">
+                <th class="py-3 px-4">Data / Hora</th>
+                <th class="py-3 px-4">Parcela de Origem</th>
+                <th class="py-3 px-4">Casta</th>
+                <th class="py-3 px-4">Peso (kg)</th>
+                <th class="py-3 px-4">°Babo</th>
+                <th class="py-3 px-4">Cuba Destino</th>
+                <th class="py-3 px-4">Lote Criado</th>
+              </tr>
+            </thead>
+            <tbody id="rececoes-table-body" class="divide-y divide-gray-100 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SEPARADOR 3: MISTURA DE LOTES (BLENDING N:N)              -->
+      <!-- ========================================================= -->
+      <section id="tab-blending" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl p-6 border border-gray-200 card-shadow">
+          <div class="border-b border-gray-100 pb-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider wine-text">Operação Enológica N:N • RF06 / UC-06</span>
+              <h3 class="text-lg font-bold text-gray-900 mt-0.5">Criação de Novo Corte / Loteamento (Blending)</h3>
+              <p class="text-xs text-gray-500">Regista a fusão de múltiplos lotes na tabela associativa <code class="bg-gray-100 px-1.5 py-0.5 rounded">COMPOSICAO_LOTE</code> garantindo soma exata de 100.00%.</p>
+            </div>
+            <button type="button" onclick="addBlendRow()" class="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer">
+              + Adicionar Lote Componente
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1.5">Código do Novo Lote Resultante</label>
+              <input type="text" id="blend-new-code" value="LOT-2026-BLD06" class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-bold uppercase text-gray-900 focus:ring-2 focus:ring-[#722F37] focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1.5">Cuba / Depósito de Destino</label>
+              <select id="blend-dest-cuba" class="w-full border border-gray-300 rounded-xl px-3.5 py-3 text-sm font-medium focus:ring-2 focus:ring-[#722F37] focus:outline-none">
+                <option value="CUB-CIM-03">CUB-CIM-03 (Cimento — Cap. 15.000 L)</option>
+                <option value="CUB-INOX-06">CUB-INOX-06 (Inox — Cap. 8.000 L)</option>
+                <option value="CUB-CARV-04">CUB-CARV-04 (Carvalho Francês — Cap. 6.000 L)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Linhas Dinâmicas de Lotes de Origem -->
+          <div class="space-y-3" id="blend-rows-container"></div>
+
+          <!-- Barra Visual Dinâmica de Proporções (100.00%) -->
+          <div class="mt-6 p-5 rounded-2xl bg-gray-50 border border-gray-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold uppercase text-gray-500">Composição Percentual Resultante</span>
+                <p class="text-lg font-extrabold text-gray-900">Volume Total do Corte: <span id="blend-total-vol" class="wine-text">3.000 L</span></p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-semibold text-gray-500">Soma das Participações:</span>
+                <p id="blend-total-pct" class="text-lg font-extrabold text-emerald-600">100.00%</p>
+              </div>
+            </div>
+
+            <!-- Barra Segmentada -->
+            <div id="blend-progress-bar" class="w-full h-5 rounded-full bg-gray-200 overflow-hidden flex shadow-inner"></div>
+            <div id="blend-legend" class="flex flex-wrap gap-4 text-xs font-medium text-gray-700"></div>
+
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-gray-200">
+              <p id="blend-validation-msg" class="text-xs font-semibold text-emerald-700">✔ Volumes válidos e dentro do stock disponível em cada lote de origem.</p>
+              <button type="button" id="btn-confirm-blend" onclick="confirmBlend()" class="wine-bg hover:wine-bg-dark text-white font-bold text-sm px-6 py-3 rounded-xl shadow transition cursor-pointer">
+                Executar Blending & Atualizar Rastreabilidade
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- SEPARADOR 4: ÁRVORE DE RASTREABILIDADE (BACKTRACKING)     -->
+      <!-- ========================================================= -->
+      <section id="tab-rastreabilidade" class="hidden space-y-6">
+        <!-- Barra de Pesquisa e Exemplos Rápidos -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200 card-shadow">
+          <span class="text-xs font-bold uppercase tracking-wider wine-text">Auditoria & Backtracking • RF07 / Consulta Q5</span>
+          <h3 class="text-lg font-bold text-gray-900 mt-0.5">Árvore de Rastreabilidade Ascendente (Do Lote à Vinha)</h3>
+          <p class="text-xs text-gray-500 mb-4">Pesquise qualquer código de lote final ou simples para reconstruir todo o histórico de misturas, parcelas, castas e análises.</p>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="text" id="trace-search-input" value="LOT-2026-BLD03" placeholder="Ex: LOT-2026-BLD03" class="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-sm font-bold uppercase focus:ring-2 focus:ring-[#722F37] focus:outline-none" />
+            <button onclick="renderTraceabilityTree()" class="wine-bg hover:wine-bg-dark text-white font-bold text-sm px-6 py-3 rounded-xl shadow transition cursor-pointer">
+              Rastrear Lote
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mt-3 text-xs">
+            <span class="text-gray-500 font-medium">Exemplos rápidos:</span>
+            <button onclick="quickTrace('LOT-2026-BLD03')" class="px-3 py-1.5 rounded-lg bg-rose-50 wine-text font-bold hover:bg-rose-100 transition cursor-pointer">LOT-2026-BLD03 (Corte 4 Castas)</button>
+            <button onclick="quickTrace('LOT-2026-RES01')" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200 transition cursor-pointer">LOT-2026-RES01 (Lote de Lotes)</button>
+            <button onclick="quickTrace('LOT-2026-001')" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200 transition cursor-pointer">LOT-2026-001 (Lote Simples)</button>
+            <span id="custom-trace-buttons" class="flex flex-wrap gap-2"></span>
+          </div>
+        </div>
+
+        <!-- Resultado Visual da Árvore de Rastreabilidade -->
+        <div id="traceability-result-container" class="space-y-6"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL PARA SIMULAR LEITURA IoT (WINEGRID)                 -->
+  <!-- ========================================================= -->
+  <div id="iot-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <span class="text-xs font-bold uppercase wine-text">Simulador Sensor WINEGRID</span>
+          <h4 id="modal-cuba-title" class="text-lg font-bold text-gray-900">CUB-INOX-02</h4>
+        </div>
+        <button onclick="closeIoTModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-600">Envie uma nova leitura de telemetria para invocar o procedimento <code class="bg-gray-100 px-1 rounded">sp_IngerirLeituraIoT</code>. Valores acima de <strong>28.0 °C</strong> disparam alerta crítico imediato.</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Nova Temperatura IoT (°C)</label>
+          <input type="number" id="modal-temp-input" step="0.1" value="28.8" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Nova Densidade IoT (g/L)</label>
+          <input type="number" id="modal-dens-input" step="0.1" value="1036.5" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm font-bold" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button onclick="closeIoTModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100">Cancelar</button>
+        <button onclick="submitIoTSimulation()" class="wine-bg hover:wine-bg-dark text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow cursor-pointer">Enviar Leitura IoT</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO (Alinhado com smartwine_db)
+    // =========================================================================
+    const cubasData = [
+      { codigo: 'CUB-INOX-01', material: 'Inox', capacidade: 10000, estado: 'Em Fermentação', lote: 'LOT-2026-001', casta: 'Baga', volume: 2940, temp: 29.1, dens: 1041.0, historyTemp: [24.2, 25.5, 26.2, 27.4, 28.6, 29.1], historyDens: [1082, 1070, 1058, 1048, 1041.8, 1041.0] },
+      { codigo: 'CUB-INOX-02', material: 'Inox', capacidade: 10000, estado: 'Em Fermentação', lote: 'LOT-2026-002', casta: 'Touriga Nacional', volume: 2660, temp: 26.1, dens: 1038.5, historyTemp: [23.8, 24.5, 25.1, 25.6, 25.8, 26.1], historyDens: [1085, 1072, 1060, 1049, 1039.2, 1038.5] },
+      { codigo: 'CUB-INOX-03', material: 'Inox', capacidade: 15000, estado: 'Em Estágio', lote: 'LOT-2026-003', casta: 'Maria Gomes', volume: 3570, temp: 16.4, dens: 992.5, historyTemp: [17.0, 16.8, 16.6, 16.5, 16.4, 16.4], historyDens: [994, 993.2, 992.8, 992.6, 992.5, 992.5] },
+      { codigo: 'CUB-INOX-04', material: 'Inox', capacidade: 15000, estado: 'Em Fermentação', lote: 'LOT-2026-004', casta: 'Bical', volume: 2030, temp: 17.6, dens: 1036.4, historyTemp: [16.5, 16.9, 17.1, 17.3, 17.4, 17.6], historyDens: [1078, 1066, 1054, 1044, 1037.1, 1036.4] },
+      { codigo: 'CUB-INOX-06', material: 'Inox', capacidade: 8000, estado: 'Livre', lote: null, casta: null, volume: 0, temp: 18.0, dens: null, historyTemp: [18.0, 18.0, 18.0, 18.0, 18.0, 18.0], historyDens: [] },
+      { codigo: 'CUB-INOX-07', material: 'Inox', capacidade: 12000, estado: 'Em Fermentação', lote: 'LOT-2026-006', casta: 'Touriga Nacional', volume: 4340, temp: 29.4, dens: 1049.8, historyTemp: [24.8, 26.0, 27.1, 28.0, 28.9, 29.4], historyDens: [1088, 1076, 1065, 1056, 1050.4, 1049.8] },
+      { codigo: 'CUB-CIM-02', material: 'Cimento', capacidade: 20000, estado: 'Em Fermentação', lote: 'LOT-2026-009', casta: 'Gouveio', volume: 3360, temp: 19.1, dens: 994.0, historyTemp: [18.2, 18.5, 18.8, 19.0, 19.1, 19.1], historyDens: [1030, 1018, 1008, 1001, 996, 994.0] },
+      { codigo: 'CUB-CARV-01', material: 'Carvalho Francês', capacidade: 5000, estado: 'Em Estágio', lote: 'LOT-2026-011', casta: 'Encruzado', volume: 2730, temp: 15.4, dens: 991.8, historyTemp: [15.6, 15.5, 15.5, 15.4, 15.4, 15.4], historyDens: [992, 991.9, 991.8, 991.8, 991.8, 991.8] }
+    ];
+
+    const rececoesHistory = [
+      { data: '2026-09-05 08:10', parcela: 'Encosta do Sol (Pinhão)', casta: 'Touriga Nacional', peso: 6200, babo: 21.5, cuba: 'CUB-INOX-07', lote: 'LOT-2026-006' },
+      { data: '2026-09-02 10:15', parcela: 'Parcela do Vale (Mealhada)', casta: 'Touriga Nacional', peso: 3800, babo: 20.8, cuba: 'CUB-INOX-02', lote: 'LOT-2026-002' },
+      { data: '2026-09-02 08:30', parcela: 'Vinha da Encosta Norte (Anadia)', casta: 'Baga', peso: 4200, babo: 19.5, cuba: 'CUB-INOX-01', lote: 'LOT-2026-001' }
+    ];
+
+    const availableBlendLots = [
+      { code: 'LOT-2026-001', avail: 2940, casta: 'Baga', parcela: 'Vinha da Encosta Norte', regiao: 'Anadia - Bairrada', cuba: 'CUB-INOX-01' },
+      { code: 'LOT-2026-003', avail: 3570, casta: 'Maria Gomes', parcela: 'Quinta Velha Sul', regiao: 'Cantanhede - Bairrada', cuba: 'CUB-INOX-03' },
+      { code: 'LOT-2026-006', avail: 4340, casta: 'Touriga Nacional', parcela: 'Encosta do Sol', regiao: 'Pinhão - Douro', cuba: 'CUB-INOX-07' },
+      { code: 'LOT-2026-007', avail: 3780, casta: 'Touriga Franca', parcela: 'Socalcos do Rio', regiao: 'Régua - Douro', cuba: 'CUB-INOX-08' },
+      { code: 'LOT-2026-008', avail: 2450, casta: 'Tinta Barroca', parcela: 'Vinha da Capela', regiao: 'Alijó - Douro', cuba: 'CUB-CIM-01' }
+    ];
+
+    // Base de Rastreabilidade (Incluindo LOT-2026-BLD03 corrigido para 100%)
+    const traceabilityDB = {
+      'LOT-2026-BLD03': {
+        codigo: 'LOT-2026-BLD03',
+        volume: 3000,
+        fase: 'Engarrafado',
+        dataCriacao: '2026-10-12',
+        analise: { alcool: '13.6%', ph: '3.61', acidez: '5.35 g/L', densidade: '992.4 g/L' },
+        componentes: [
+          { lote: 'LOT-2026-006', pct: 40.00, vol: 1200, parcela: 'Encosta do Sol', regiao: 'Pinhão - Douro', casta: 'Touriga Nacional', cuba: 'CUB-INOX-07', babo: '21.5°' },
+          { lote: 'LOT-2026-007', pct: 30.00, vol: 900, parcela: 'Socalcos do Rio', regiao: 'Régua - Douro', casta: 'Touriga Franca', cuba: 'CUB-INOX-08', babo: '21.0°' },
+          { lote: 'LOT-2026-008', pct: 20.00, vol: 600, parcela: 'Vinha da Capela', regiao: 'Alijó - Douro', casta: 'Tinta Barroca', cuba: 'CUB-CIM-01', babo: '20.4°' },
+          { lote: 'LOT-2026-001', pct: 10.00, vol: 300, parcela: 'Vinha da Encosta Norte', regiao: 'Anadia - Bairrada', casta: 'Baga', cuba: 'CUB-INOX-01', babo: '19.5°' }
+        ]
+      },
+      'LOT-2026-RES01': {
+        codigo: 'LOT-2026-RES01',
+        volume: 2200,
+        fase: 'Engarrafado',
+        dataCriacao: '2026-11-05',
+        analise: { alcool: '13.5%', ph: '3.60', acidez: '5.50 g/L', densidade: '992.5 g/L' },
+        componentes: [
+          { lote: 'LOT-2026-BLD01 (Corte)', pct: 50.00, vol: 1100, parcela: 'Vinha Encosta Norte + Vale', regiao: 'Bairrada', casta: 'Baga & Touriga Nacional', cuba: 'CUB-BAR-02', babo: '20.1°' },
+          { lote: 'LOT-2026-BLD03 (Corte)', pct: 30.00, vol: 660, parcela: 'Encosta do Sol + Socalcos', regiao: 'Douro', casta: 'Blend Douro & Baga', cuba: 'Engarrafamento', babo: '21.1°' },
+          { lote: 'LOT-2026-013 (Simples)', pct: 20.00, vol: 440, parcela: 'Herdade da Serra', regiao: 'Reguengos - Alentejo', casta: 'Aragonez', cuba: 'CUB-CARV-03', babo: '22.1°' }
+        ]
+      },
+      'LOT-2026-001': {
+        codigo: 'LOT-2026-001',
+        volume: 2940,
+        fase: 'Fermentação Alcoólica',
+        dataCriacao: '2026-09-02',
+        analise: { alcool: '7.2% (em curso)', ph: '3.55', acidez: '5.80 g/L', densidade: '1041.0 g/L' },
+        componentes: [
+          { lote: 'Receção Direta #01', pct: 100.00, vol: 2940, parcela: 'Vinha da Encosta Norte', regiao: 'Anadia - Bairrada', casta: 'Baga', cuba: 'CUB-INOX-01', babo: '19.5°' }
+        ]
+      }
+    };
+
+    let selectedModalCuba = null;
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE SEPARADORES
+    // =========================================================================
+    function switchTab(tabId) {
+      ['dashboard', 'rececao', 'blending', 'rastreabilidade'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        const btn = document.getElementById('nav-' + t);
+        btn.classList.remove('bg-[#722F37]', 'text-white', 'shadow');
+        btn.classList.add('text-gray-300');
+      });
+
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('nav-' + tabId);
+      activeBtn.classList.add('bg-[#722F37]', 'text-white', 'shadow');
+      activeBtn.classList.remove('text-gray-300');
+
+      const titles = {
+        dashboard: ['Dashboard de Monitorização IoT (WINEGRID)', 'Telemetria contínua de temperatura e densidade em tempo real por cuba'],
+        rececao: ['Receção de Uva & Alocação a Cuba', 'Registo de entrada da vindima (RF02) e geração automática de lote inicial (RF03)'],
+        blending: ['Mistura e Loteamento de Vinhos (Blending)', 'Composição percentual N:N de lotes de origem para criação de novos lotes (RF06)'],
+        rastreabilidade: ['Árvore de Rastreabilidade Inversa (Backtracking)', 'Auditabilidade completa desde a garrafa/lote final até à parcela de vinha (RF07)']
+      };
+      document.getElementById('page-title').textContent = titles[tabId][0];
+      document.getElementById('page-subtitle').textContent = titles[tabId][1];
+
+      if (tabId === 'dashboard') {
+        setTimeout(renderFermentationChart, 50);
+      }
+    }
+
+    // =========================================================================
+    // DASHBOARD IoT & ALERTAS
+    // =========================================================================
+    function renderDashboard() {
+      const alerts = cubasData.filter(c => c.lote && (c.temp > 28.0 || c.temp < 12.0));
+      const activeCubas = cubasData.filter(c => c.lote !== null);
+      const avgTemp = (activeCubas.reduce((s, c) => s + c.temp, 0) / activeCubas.length).toFixed(1);
+      const totalVol = activeCubas.reduce((s, c) => s + c.volume, 0);
+
+      // Atualizar KPIs e Badges
+      document.getElementById('kpi-cubas').textContent = `${activeCubas.length} / ${cubasData.length}`;
+      document.getElementById('kpi-temp').textContent = `${avgTemp} °C`;
+      document.getElementById('kpi-alertas').textContent = alerts.length;
+      document.getElementById('kpi-alertas').className = `text-3xl font-extrabold mt-2 ${alerts.length > 0 ? 'text-red-600' : 'text-emerald-600'}`;
+      document.getElementById('kpi-volume').textContent = `${totalVol.toLocaleString('pt-PT')} L`;
+
+      document.getElementById('sidebar-alert-badge').textContent = alerts.length;
+      document.getElementById('sidebar-alert-badge').className = alerts.length > 0 ? 'bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full' : 'bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded-full';
+      document.getElementById('header-alert-text').textContent = alerts.length > 0 ? `${alerts.length} Alerta(s) Crítico(s)` : 'Sem Alertas Térmicos';
+      document.getElementById('header-alert-pill').className = alerts.length > 0
+        ? 'flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-red-100 transition'
+        : 'flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3.5 py-2 rounded-xl text-xs font-bold transition';
+
+      // Renderizar Banners de Alerta Crítico
+      const alertContainer = document.getElementById('critical-alerts-container');
+      alertContainer.innerHTML = alerts.map(c => `
+        <div class="bg-red-50 border-2 border-red-500 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 alert-pulse">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center flex-shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-red-700">ALERTA CRÍTICO IoT • DESVIO TÉRMICO (&gt;28.0°C)</span>
+              <p class="text-sm font-bold text-gray-900">Cuba <span class="underline">${c.codigo}</span> (Lote ${c.lote} — ${c.casta}) atingiu <span class="text-red-700 font-extrabold">${c.temp.toFixed(1)} °C</span></p>
+            </div>
+          </div>
+          <button onclick="activateCooling('${c.codigo}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+            ❄ Ativar Refrigeração Automática
+          </button>
+        </div>
+      `).join('');
+
+      // Renderizar Grelha de Cubas
+      const grid = document.getElementById('cubas-grid');
+      grid.innerHTML = cubasData.map(c => {
+        const isAlert = c.lote && (c.temp > 28.0 || c.temp < 12.0);
+        const pct = Math.round((c.volume / c.capacidade) * 100);
+        let badgeClass = 'bg-blue-50 text-blue-700 border-blue-200';
+        if (isAlert) badgeClass = 'bg-red-100 text-red-700 border-red-300';
+        else if (c.estado === 'Em Fermentação') badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        else if (c.estado === 'Em Estágio') badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
+
+        return `
+          <div class="bg-white rounded-2xl p-5 border ${isAlert ? 'border-red-500 ring-2 ring-red-500/20' : 'border-gray-200'} card-shadow flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="text-base font-extrabold text-gray-900">${c.codigo}</h4>
+                  <p class="text-xs text-gray-500">${c.material} • Cap. ${c.capacidade.toLocaleString('pt-PT')} L</p>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${badgeClass}">${isAlert ? 'Alerta Térmico' : c.estado}</span>
+              </div>
+
+              <div class="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                ${c.lote ? `
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold wine-text">${c.lote}</span>
+                    <span class="text-gray-600 font-medium">${c.casta}</span>
+                  </div>
+                  <div class="w-full bg-gray-200 h-2 rounded-full mt-2 overflow-hidden">
+                    <div class="wine-bg h-full rounded-full" style="width: ${pct}%"></div>
+                  </div>
+                  <p class="text-[11px] text-gray-500 mt-1">${c.volume.toLocaleString('pt-PT')} L ocupados (${pct}%)</p>
+                ` : `
+                  <p class="text-xs text-gray-400 italic py-2 text-center">Cuba higienizada e disponível para receção</p>
+                `}
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mt-3">
+                <div class="p-2.5 rounded-xl border ${isAlert ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}">
+                  <span class="text-[11px] text-gray-500 block">Temp. IoT</span>
+                  <span class="text-base font-extrabold ${isAlert ? 'text-red-600' : 'text-gray-900'}">${c.temp.toFixed(1)} °C</span>
+                </div>
+                <div class="p-2.5 rounded-xl border border-gray-200 bg-white">
+                  <span class="text-[11px] text-gray-500 block">Densidade IoT</span>
+                  <span class="text-base font-extrabold text-gray-900">${c.dens ? c.dens.toFixed(1) + ' g/L' : '—'}</span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="openIoTModal('${c.codigo}')" ${!c.lote ? 'disabled' : ''} class="w-full py-2.5 px-3 rounded-xl text-xs font-bold border transition ${c.lote ? 'border-gray-300 text-gray-700 hover:bg-gray-900 hover:text-white cursor-pointer' : 'border-gray-100 text-gray-300 cursor-not-allowed'}">
+              📡 Simular Leitura IoT
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      renderFermentationChart();
+    }
+
+    function activateCooling(cubaCode) {
+      const cuba = cubasData.find(c => c.codigo === cubaCode);
+      if (cuba) {
+        cuba.temp = 24.5;
+        cuba.historyTemp.push(24.5);
+        cuba.historyDens.push(cuba.dens);
+        renderDashboard();
+        showToast('Refrigeração Ativada', `Sistema de frio ligado na ${cubaCode}. Temperatura estabilizada em 24.5 °C.`);
+      }
+    }
+
+    function openIoTModal(cubaCode) {
+      selectedModalCuba = cubasData.find(c => c.codigo === cubaCode);
+      if (!selectedModalCuba) return;
+      document.getElementById('modal-cuba-title').textContent = `${selectedModalCuba.codigo} (${selectedModalCuba.lote})`;
+      document.getElementById('modal-temp-input').value = (selectedModalCuba.temp + 1.5).toFixed(1);
+      document.getElementById('modal-dens-input').value = (selectedModalCuba.dens - 1.2).toFixed(1);
+      document.getElementById('iot-modal').classList.remove('hidden');
+    }
+
+    function closeIoTModal() {
+      document.getElementById('iot-modal').classList.add('hidden');
+    }
+
+    function submitIoTSimulation() {
+      if (!selectedModalCuba) return;
+      const newTemp = parseFloat(document.getElementById('modal-temp-input').value);
+      const newDens = parseFloat(document.getElementById('modal-dens-input').value);
+      if (isNaN(newTemp) || isNaN(newDens)) return;
+
+      selectedModalCuba.temp = newTemp;
+      selectedModalCuba.dens = newDens;
+      selectedModalCuba.historyTemp.push(newTemp);
+      selectedModalCuba.historyDens.push(newDens);
+
+      closeIoTModal();
+      renderDashboard();
+
+      if (newTemp > 28.0) {
+        showToast('ALERTA CRÍTICO DISPARADO!', `sp_IngerirLeituraIoT detetou ${newTemp.toFixed(1)}°C na ${selectedModalCuba.codigo}.`, true);
+      } else {
+        showToast('Leitura IoT Registada', `Telemetria atualizada para ${selectedModalCuba.codigo}: ${newTemp.toFixed(1)}°C | ${newDens.toFixed(1)} g/L.`);
+      }
+    }
+
+    // =========================================================================
+    // GRÁFICO CANVAS DA CURVA DE FERMENTAÇÃO
+    // =========================================================================
+    function renderFermentationChart() {
+      const canvas = document.getElementById('fermentationCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width || 800;
+      canvas.height = rect.height || 256;
+
+      const ctx = canvas.getContext('2d');
+      const selectedCode = document.getElementById('chart-cuba-select').value;
+      const cuba = cubasData.find(c => c.codigo === selectedCode) || cubasData[0];
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const padLeft = 55, padRight = 55, padTop = 25, padBottom = 35;
+      const w = canvas.width - padLeft - padRight;
+      const h = canvas.height - padTop - padBottom;
+
+      // Grelha horizontal
+      ctx.strokeStyle = '#E5E7EB';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padTop + (h / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + w, y);
+        ctx.stroke();
+      }
+
+      // Linha crítica de 28°C (Escala Temp: 10°C a 35°C)
+      const tempMin = 10, tempMax = 35;
+      const yCrit = padTop + h - ((28 - tempMin) / (tempMax - tempMin)) * h;
+      ctx.save();
+      ctx.strokeStyle = '#EF4444';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, yCrit);
+      ctx.lineTo(padLeft + w, yCrit);
+      ctx.stroke();
+      ctx.fillStyle = '#DC2626';
+      ctx.font = 'bold 10px Inter';
+      ctx.fillText('28.0°C (Limite)', padLeft + 6, yCrit - 5);
+      ctx.restore();
+
+      const pts = cuba.historyTemp.length;
+      if (pts < 2) return;
+
+      // Curva de Densidade (990 a 1095 g/L)
+      const densMin = 990, densMax = 1095;
+      ctx.strokeStyle = '#722F37';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      cuba.historyDens.forEach((d, idx) => {
+        const x = padLeft + (w / (pts - 1)) * idx;
+        const y = padTop + h - ((d - densMin) / (densMax - densMin)) * h;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Curva de Temperatura (10 a 35 °C)
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      cuba.historyTemp.forEach((t, idx) => {
+        const x = padLeft + (w / (pts - 1)) * idx;
+        const y = padTop + h - ((t - tempMin) / (tempMax - tempMin)) * h;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Pontos e Legendas dos Eixos
+      ctx.fillStyle = '#6B7280';
+      ctx.font = '11px Inter';
+      ctx.fillText('1090 g/L', 6, padTop + 8);
+      ctx.fillText('990 g/L', 10, padTop + h);
+      ctx.fillText('35°C', padLeft + w + 8, padTop + 8);
+      ctx.fillText('10°C', padLeft + w + 8, padTop + h);
+
+      cuba.historyTemp.forEach((t, idx) => {
+        const x = padLeft + (w / (pts - 1)) * idx;
+        const yT = padTop + h - ((t - tempMin) / (tempMax - tempMin)) * h;
+        const yD = padTop + h - ((cuba.historyDens[idx] - densMin) / (densMax - densMin)) * h;
+
+        ctx.fillStyle = '#722F37';
+        ctx.beginPath(); ctx.arc(x, yD, 4, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = t > 28 ? '#DC2626' : '#F59E0B';
+        ctx.beginPath(); ctx.arc(x, yT, 4.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#6B7280';
+        ctx.fillText(`T-${(pts - 1 - idx) * 4}h`, x - 12, padTop + h + 18);
+      });
+    }
+
+    // =========================================================================
+    // RECEÇÃO DE UVA & ALOCAÇÃO A CUBA
+    // =========================================================================
+    function validateRececaoLive() {
+      const peso = parseFloat(document.getElementById('rec-peso').value) || 0;
+      const babo = parseFloat(document.getElementById('rec-babo').value) || 0;
+      const [cubaCode, capStr] = document.getElementById('rec-cuba').value.split('|');
+      const cap = parseFloat(capStr);
+
+      const baboFb = document.getElementById('babo-feedback');
+      if (babo < 10 || babo > 30) {
+        baboFb.textContent = '⚠ Alerta (A1): Grau Babo fora dos limites normais (10° a 30°).';
+        baboFb.className = 'text-xs text-amber-600 font-bold mt-1';
+      } else {
+        baboFb.textContent = '✔ Grau Babo dentro da norma enológica (10.0° – 30.0°).';
+        baboFb.className = 'text-xs text-emerald-600 font-medium mt-1';
+      }
+
+      const estMosto = peso * 0.70;
+      const pct = ((estMosto / cap) * 100).toFixed(1);
+      document.getElementById('est-mosto-val').textContent = `${estMosto.toLocaleString('pt-PT')} L`;
+
+      const box = document.getElementById('rececao-capacity-box');
+      const msg = document.getElementById('est-capacity-msg');
+      const btn = document.getElementById('btn-submit-rececao');
+
+      if (estMosto > cap) {
+        box.className = 'p-4 rounded-xl bg-red-50 border border-red-300 flex flex-wrap items-center justify-between gap-4';
+        msg.textContent = `❌ Erro (UC-03 A1): Volume de mosto (${estMosto.toLocaleString('pt-PT')} L) excede a capacidade da ${cubaCode} (${cap.toLocaleString('pt-PT')} L).`;
+        msg.className = 'text-xs text-red-700 font-bold mt-0.5';
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        box.className = 'p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-4';
+        msg.textContent = `Ocupação prevista da cuba ${cubaCode}: ${pct}% (Capacidade válida).`;
+        msg.className = 'text-xs text-emerald-700 mt-0.5';
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    function handleRececaoSubmit(e) {
+      e.preventDefault();
+      const [parcelaNome, casta, regiao] = document.getElementById('rec-parcela').value.split('|');
+      const peso = parseFloat(document.getElementById('rec-peso').value);
+      const babo = parseFloat(document.getElementById('rec-babo').value);
+      const [cubaCode, capStr] = document.getElementById('rec-cuba').value.split('|');
+      const loteCode = document.getElementById('rec-codigo-lote').value.trim().toUpperCase();
+      const estMosto = Math.round(peso * 0.70);
+
+      // Atualizar Cuba se existir no dashboard
+      const cubaObj = cubasData.find(c => c.codigo === cubaCode);
+      if (cubaObj) {
+        cubaObj.estado = 'Em Fermentação';
+        cubaObj.lote = loteCode;
+        cubaObj.casta = casta;
+        cubaObj.volume = estMosto;
+        cubaObj.temp = 19.5;
+        cubaObj.dens = 1085.0;
+        cubaObj.historyTemp = [19.0, 19.2, 19.3, 19.4, 19.5, 19.5];
+        cubaObj.historyDens = [1088, 1087, 1086.5, 1086, 1085.5, 1085.0];
+      }
+
+      // Adicionar à árvore de rastreabilidade
+      traceabilityDB[loteCode] = {
+        codigo: loteCode,
+        volume: estMosto,
+        fase: 'Mosto',
+        dataCriacao: '2026-12-11',
+        analise: { alcool: '0.0% (Mosto)', ph: '3.48', acidez: '6.10 g/L', densidade: '1085.0 g/L' },
+        componentes: [
+          { lote: 'Receção Nova', pct: 100.00, vol: estMosto, parcela: parcelaNome, regiao: regiao, casta: casta, cuba: cubaCode, babo: `${babo.toFixed(1)}°` }
+        ]
+      };
+
+      rececoesHistory.unshift({
+        data: '2026-12-11 16:10',
+        parcela: `${parcelaNome} (${regiao.split(' - ')[0]})`,
+        casta: casta,
+        peso: peso,
+        babo: babo,
+        cuba: cubaCode,
+        lote: loteCode
+      });
+
+      renderRececoesTable();
+      renderDashboard();
+      showToast('Receção & Lote Criados', `Lote ${loteCode} (${estMosto.toLocaleString('pt-PT')} L) alocado à cuba ${cubaCode}.`);
+    }
+
+    function renderRececoesTable() {
+      const tbody = document.getElementById('rececoes-table-body');
+      tbody.innerHTML = rececoesHistory.map(r => `
+        <tr class="hover:bg-gray-50">
+          <td class="py-3 px-4 font-medium text-gray-600">${r.data}</td>
+          <td class="py-3 px-4 font-bold text-gray-900">${r.parcela}</td>
+          <td class="py-3 px-4 text-gray-700">${r.casta}</td>
+          <td class="py-3 px-4 font-semibold">${r.peso.toLocaleString('pt-PT')} kg</td>
+          <td class="py-3 px-4">${r.babo.toFixed(1)}°</td>
+          <td class="py-3 px-4"><span class="px-2 py-1 rounded-md bg-gray-100 font-bold text-gray-800">${r.cuba}</span></td>
+          <td class="py-3 px-4 font-extrabold wine-text">${r.lote}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MISTURA DE LOTES (BLENDING N:N)
+    // =========================================================================
+    const blendColors = ['#722F37', '#D97706', '#059669', '#2563EB', '#7C3AED'];
+
+    function initBlendingRows() {
+      const container = document.getElementById('blend-rows-container');
+      container.innerHTML = '';
+      addBlendRow('LOT-2026-006', 1500);
+      addBlendRow('LOT-2026-007', 900);
+      addBlendRow('LOT-2026-001', 600);
+      recalculateBlend();
+    }
+
+    function addBlendRow(defaultCode = 'LOT-2026-008', defaultVol = 500) {
+      const container = document.getElementById('blend-rows-container');
+      const rowId = 'blend-row-' + Date.now() + Math.floor(Math.random() * 100);
+      const optionsHtml = availableBlendLots.map(l =>
+        `<option value="${l.code}" ${l.code === defaultCode ? 'selected' : ''}>${l.code} — Disp: ${l.avail.toLocaleString('pt-PT')} L (${l.casta})</option>`
+      ).join('');
+
+      const div = document.createElement('div');
+      div.id = rowId;
+      div.className = 'blend-row grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3.5 rounded-xl bg-gray-50 border border-gray-200';
+      div.innerHTML = `
+        <div class="md:col-span-6">
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Lote de Origem</label>
+          <select onchange="recalculateBlend()" class="blend-lot-select w-full border border-gray-300 rounded-xl px-3 py-2.5 text-xs font-bold bg-white">
+            ${optionsHtml}
+          </select>
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-bold text-gray-500 mb-1">Volume a Transferir (L)</label>
+          <input type="number" value="${defaultVol}" min="50" step="50" oninput="recalculateBlend()" class="blend-vol-input w-full border border-gray-300 rounded-xl px-3 py-2.5 text-xs font-extrabold bg-white" />
+        </div>
+        <div class="md:col-span-2 text-center">
+          <span class="block text-[11px] font-bold text-gray-500">Participação</span>
+          <span class="blend-row-pct text-sm font-extrabold wine-text">0.00%</span>
+        </div>
+        <div class="md:col-span-1 text-right">
+          <button type="button" onclick="removeBlendRow('${rowId}')" class="text-gray-400 hover:text-red-600 font-bold text-sm p-2 cursor-pointer" title="Remover">✕</button>
+        </div>
+      `;
+      container.appendChild(div);
+      recalculateBlend();
+    }
+
+    function removeBlendRow(rowId) {
+      const rows = document.querySelectorAll('.blend-row');
+      if (rows.length <= 2) {
+        showToast('Mínimo Exigido', 'Uma operação de blending requer pelo menos 2 lotes de origem.', true);
+        return;
+      }
+      document.getElementById(rowId).remove();
+      recalculateBlend();
+    }
+
+    function recalculateBlend() {
+      const rows = Array.from(document.querySelectorAll('.blend-row'));
+      let totalVol = 0;
+      let hasStockError = false;
+      const items = [];
+
+      rows.forEach((row, idx) => {
+        const code = row.querySelector('.blend-lot-select').value;
+        const vol = parseFloat(row.querySelector('.blend-vol-input').value) || 0;
+        const lotInfo = availableBlendLots.find(l => l.code === code);
+        if (lotInfo && vol > lotInfo.avail) hasStockError = true;
+        totalVol += vol;
+        items.push({ row, code, vol, lotInfo, color: blendColors[idx % blendColors.length] });
+      });
+
+      document.getElementById('blend-total-vol').textContent = `${totalVol.toLocaleString('pt-PT')} L`;
+
+      const bar = document.getElementById('blend-progress-bar');
+      const legend = document.getElementById('blend-legend');
+      bar.innerHTML = '';
+      legend.innerHTML = '';
+
+      let sumPct = 0;
+      items.forEach((item, idx) => {
+        let pct = totalVol > 0 ? (item.vol / totalVol) * 100 : 0;
+        if (idx === items.length - 1 && totalVol > 0) {
+          pct = Math.max(0, 100 - sumPct);
+        } else {
+          pct = Math.round(pct * 100) / 100;
+          sumPct += pct;
+        }
+        item.pct = pct;
+        item.row.querySelector('.blend-row-pct').textContent = `${pct.toFixed(2)}%`;
+
+        const seg = document.createElement('div');
+        seg.style.width = `${pct}%`;
+        seg.style.backgroundColor = item.color;
+        seg.className = 'h-full transition-all duration-300';
+        bar.appendChild(seg);
+
+        const leg = document.createElement('span');
+        leg.className = 'flex items-center gap-1.5';
+        leg.innerHTML = `<span class="w-2.5 h-2.5 rounded-full" style="background:${item.color}"></span> ${item.code} (${item.lotInfo.casta}): <strong>${pct.toFixed(2)}%</strong>`;
+        legend.appendChild(leg);
+      });
+
+      document.getElementById('blend-total-pct').textContent = totalVol > 0 ? '100.00%' : '0.00%';
+
+      const valMsg = document.getElementById('blend-validation-msg');
+      const btn = document.getElementById('btn-confirm-blend');
+
+      if (hasStockError) {
+        valMsg.textContent = '❌ Erro (UC-06 A2): Volume solicitado excede o saldo disponível num dos lotes de origem.';
+        valMsg.className = 'text-xs font-bold text-red-600';
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        valMsg.textContent = '✔ Volumes válidos e soma percentual garantida em 100.00%.';
+        valMsg.className = 'text-xs font-semibold text-emerald-700';
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+
+      return items;
+    }
+
+    function confirmBlend() {
+      const items = recalculateBlend();
+      const newCode = document.getElementById('blend-new-code').value.trim().toUpperCase();
+      const destCuba = document.getElementById('blend-dest-cuba').value;
+      const totalVol = items.reduce((s, i) => s + i.vol, 0);
+
+      if (!newCode || totalVol <= 0) return;
+
+      traceabilityDB[newCode] = {
+        codigo: newCode,
+        volume: totalVol,
+        fase: 'Estágio',
+        dataCriacao: '2026-12-11',
+        analise: { alcool: '13.4%', ph: '3.58', acidez: '5.45 g/L', densidade: '992.6 g/L' },
+        componentes: items.map(i => ({
+          lote: i.code,
+          pct: i.pct,
+          vol: i.vol,
+          parcela: i.lotInfo.parcela,
+          regiao: i.lotInfo.regiao,
+          casta: i.lotInfo.casta,
+          cuba: `${i.lotInfo.cuba} → ${destCuba}`,
+          babo: '20.5°'
+        }))
+      };
+
+      const customBtns = document.getElementById('custom-trace-buttons');
+      if (!document.getElementById('btn-trace-' + newCode)) {
+        const b = document.createElement('button');
+        b.id = 'btn-trace-' + newCode;
+        b.onclick = () => quickTrace(newCode);
+        b.className = 'px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold hover:bg-emerald-100 transition cursor-pointer';
+        b.textContent = `${newCode} (Novo Corte)`;
+        customBtns.appendChild(b);
+      }
+
+      showToast('Blending Concluído (sp_RegistarBlending)', `Lote ${newCode} (${totalVol.toLocaleString('pt-PT')} L) criado com rastreabilidade 100% registada.`);
+      quickTrace(newCode);
+      switchTab('rastreabilidade');
+    }
+
+    // =========================================================================
+    // ÁRVORE DE RASTREABILIDADE (BACKTRACKING)
+    // =========================================================================
+    function quickTrace(code) {
+      document.getElementById('trace-search-input').value = code;
+      renderTraceabilityTree();
+    }
+
+    function renderTraceabilityTree() {
+      const query = document.getElementById('trace-search-input').value.trim().toUpperCase();
+      const container = document.getElementById('traceability-result-container');
+      const data = traceabilityDB[query];
+
+      if (!data) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 border border-gray-200 text-center">
+            <p class="text-sm font-bold text-gray-800">Lote "${query}" não encontrado na base de dados.</p>
+            <p class="text-xs text-gray-500 mt-1">Experimente pesquisar por <strong>LOT-2026-BLD03</strong>, <strong>LOT-2026-RES01</strong> ou <strong>LOT-2026-001</strong>.</p>
+          </div>`;
+        return;
+      }
+
+      // Agregar percentagem por casta
+      const castaMap = {};
+      data.componentes.forEach(c => {
+        castaMap[c.casta] = (castaMap[c.casta] || 0) + c.pct;
+      });
+
+      const castasBadges = Object.entries(castaMap).map(([casta, pct]) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50 border border-gray-200">
+          <span class="text-xs font-bold text-gray-800">${casta}</span>
+          <span class="text-xs font-extrabold wine-text bg-rose-50 px-2.5 py-1 rounded-lg">${pct.toFixed(2)}%</span>
+        </div>
+      `).join('');
+
+      const treeNodes = data.componentes.map((comp, index) => `
+        <div class="relative pl-8 pb-6 ${index === data.componentes.length - 1 ? '' : 'border-l-2 border-[#722F37]/30'} ml-4">
+          <span class="absolute -left-3.5 top-0 w-7 h-7 rounded-full wine-bg text-white text-xs font-extrabold flex items-center justify-center shadow">
+            ${index + 1}
+          </span>
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 card-shadow hover:border-[#722F37]/50 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg wine-bg text-white text-xs font-extrabold">${comp.pct.toFixed(2)}%</span>
+                <span class="text-sm font-extrabold text-gray-900">${comp.lote}</span>
+                <span class="text-xs text-gray-500">(${comp.vol.toLocaleString('pt-PT')} L)</span>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+                Percurso: ${comp.cuba}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <span class="text-gray-400 block">Parcela de Vinha</span>
+                <strong class="text-gray-900">${comp.parcela}</strong>
+                <span class="text-gray-500 block">${comp.regiao}</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block">Casta Predominante</span>
+                <strong class="wine-text">${comp.casta}</strong>
+              </div>
+              <div>
+                <span class="text-gray-400 block">Receção Uva Origem</span>
+                <strong class="text-gray-900">Grau Provável: ${comp.babo} Babo</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Cartão Nó Raiz (Lote Final) & Resumo por Casta -->
+          <div class="space-y-4">
+            <div class="wine-bg text-white rounded-2xl p-6 shadow-lg">
+              <span class="text-xs uppercase tracking-wider text-rose-200 font-bold">Nó Raiz • Lote Auditado</span>
+              <h4 class="text-2xl font-extrabold mt-1">${data.codigo}</h4>
+              <div class="mt-4 grid grid-cols-2 gap-3 text-xs bg-black/20 p-3.5 rounded-xl">
+                <div><span class="text-rose-200 block">Volume Total</span><strong>${data.volume.toLocaleString('pt-PT')} L</strong></div>
+                <div><span class="text-rose-200 block">Estado Atual</span><strong>${data.fase}</strong></div>
+                <div><span class="text-rose-200 block">Data Loteamento</span><strong>${data.dataCriacao}</strong></div>
+                <div><span class="text-rose-200 block">Integridade</span><strong>100.00% Rastreado</strong></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 card-shadow">
+              <h5 class="text-sm font-bold text-gray-900 mb-3">Composição Agregada por Casta</h5>
+              <div class="space-y-2">${castasBadges}</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 card-shadow">
+              <h5 class="text-sm font-bold text-gray-900 mb-3">Última Análise Laboratorial (RF05)</h5>
+              <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-xl bg-gray-50"><span class="text-gray-500 block">Teor Alcoólico</span><strong class="text-gray-900">${data.analise.alcool}</strong></div>
+                <div class="p-2.5 rounded-xl bg-gray-50"><span class="text-gray-500 block">pH</span><strong class="text-gray-900">${data.analise.ph}</strong></div>
+                <div class="p-2.5 rounded-xl bg-gray-50"><span class="text-gray-500 block">Acidez Total</span><strong class="text-gray-900">${data.analise.acidez}</strong></div>
+                <div class="p-2.5 rounded-xl bg-gray-50"><span class="text-gray-500 block">Densidade</span><strong class="text-gray-900">${data.analise.densidade}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Árvore Hierárquica de Proveniência -->
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-200 card-shadow">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h4 class="text-base font-bold text-gray-900">Decomposição de Origens (Lotes Base $\rightarrow$ Parcelas)</h4>
+                <p class="text-xs text-gray-500">Resultado equivalente à consulta SQL <code class="bg-gray-100 px-1 rounded">Q5</code> sobre <code class="bg-gray-100 px-1 rounded">COMPOSICAO_LOTE</code></p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Total: 100.00%</span>
+            </div>
+            <div class="mt-2">${treeNodes}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // NOTIFICAÇÕES TOAST & INICIALIZAÇÃO
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(title, msg, isError = false) {
+      const box = document.getElementById('toast-box');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      icon.textContent = isError ? '⚠' : '✔';
+      icon.className = isError ? 'mt-0.5 text-red-400 font-bold' : 'mt-0.5 text-emerald-400 font-bold';
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4500);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-box').classList.add('hidden');
+    }
+
+    window.addEventListener('resize', renderFermentationChart);
+
+    window.onload = function () {
+      renderDashboard();
+      renderRececoesTable();
+      validateRececaoLive();
+      initBlendingRows();
+      renderTraceabilityTree();
+    };
+  </script>
+</body>
+</html>
